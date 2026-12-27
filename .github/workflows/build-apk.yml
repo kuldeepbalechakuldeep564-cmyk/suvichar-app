@@ -1,0 +1,56 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        run: |
+          mkdir www && cp index.html icon-*.png manifest.webmanifest www/
+          cat > shim.js <<'JS'
+          <script>
+          (function(){
+            var C=window.Capacitor; if(!C||!C.isNativePlatform())return;
+            var F=C.Plugins.Filesystem, S=C.Plugins.Share;
+            var old=HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click=function(){
+              if(!this.download||this.href.indexOf('blob:')!==0)return old.call(this);
+              var name=this.download;
+              fetch(this.href).then(function(r){return r.blob()}).then(function(b){
+                var fr=new FileReader();
+                fr.onload=function(){
+                  F.writeFile({path:name,data:fr.result.split(',')[1],directory:'CACHE'})
+                   .then(function(x){return S.share({url:x.uri})}).catch(function(){});
+                };
+                fr.readAsDataURL(b);
+              });
+            };
+            navigator.share=function(d){return S.share({text:d.text,title:d.title,url:d.url})};
+          })();
+          </script>
+          JS
+          python3 -c "p='www/index.html';h=open(p,encoding='utf-8').read();open(p,'w',encoding='utf-8').write(h.replace('<head>','<head>'+open('shim.js').read(),1))"
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          npx cap init SuVichar com.kuldeep.suvichar --web-dir www
+          npx cap add android
+          res=android/app/src/main/res
+          rm -rf $res/mipmap-anydpi-v26
+          for d in $res/mipmap-*; do
+            cp icon-192.png $d/ic_launcher.png
+            cp icon-192.png $d/ic_launcher_round.png
+          done
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuVichar-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
