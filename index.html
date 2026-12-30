@@ -757,7 +757,7 @@ const bg=el=>{const c=document.createElement('canvas');c.width=1080;c.height=192
 const save=b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='suvichar-'+Date.now()+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 window.dlQuote=async(id,btn)=>{const art=btn.closest('.template').querySelector('.template-art'),t=art.querySelector('.art-text'),s=getComputedStyle(t),c=bg(art),x=c.getContext('2d');await document.fonts.ready;x.fillStyle=s.color;x.font=`700 62px ${s.fontFamily}`;x.textAlign='center';let l='',L=[];t.textContent.split(' ').forEach(w=>{if(x.measureText(l+w).width>900&&l){L.push(l);l=''}l+=w+' '});L.push(l);L.forEach((v,i)=>x.fillText(v.trim(),540,960+(i-(L.length-1)/2)*100));c.toBlob(save)};
 const png=async()=>{const d=svRecord(svCurrentId);if(!d.imageData){d.imageData=bg($('livePreview')).toDataURL();d.flat=true;d.size=(Number(d.size)||25)*2160/(($('livePreview').clientWidth||360)*4.5)}await document.fonts.load(`40px "${d.fontFamily}"`,d.text);return svCanvas(d)};
-window.svDownload=async()=>{try{save(await png());toast('Download शुरू हुआ, Downloads में देखें')}catch(e){toast('Download नहीं हुआ: '+e.message)}};
+window.svDownload=async()=>{try{save(await png())}catch(e){toast('Download नहीं हुआ: '+e.message)}};
 window.shareDesign=async()=>{try{const b=await png(),f=new File([b],'suvichar.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{save(b);toast('Share उपलब्ध नहीं, PNG download करें')}}catch(e){if(e.name!=='AbortError')toast('Share नहीं हुआ, Download PNG दबाएँ')}};
 const u=$('unifiedFont'),F={'हिंदी Fonts':['Noto Sans Devanagari','Mukta','Hind','Tiro Devanagari Hindi','Kalam','Yatra One','Gotu','Baloo 2','Anek Devanagari','Rajdhani'],'English Fonts':['Poppins','Montserrat','Playfair Display','Lora','Roboto','Open Sans','Merriweather','Oswald','Nunito','DM Sans']};
 u.innerHTML=Object.entries(F).map(([k,a])=>`<optgroup label="${k}">${a.map(f=>`<option>${f}</option>`).join('')}</optgroup>`).join('');
@@ -1330,6 +1330,13 @@ const eq=window.editQuote;window.editQuote=async id=>{off();await eq(id);cur=id;
  setTextColor('#ffffff');svApplyEditor();$('fontSize').dispatchEvent(new Event('input',{bubbles:true}))};
 const re=window.resetEditor;window.resetEditor=(...a)=>{off();re(...a)};
 const sc=window.svCanvas;window.svCanvas=async(...a)=>{const blob=await sc(...a);if(!window.svFromHome)return blob;const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);x.scale(c.width/1080,c.height/1920);await svStamp(x,cur);return new Promise(r=>c.toBlob(r,'image/png'))};
+})();
+</script>
+<script>
+(()=>{let box,t;
+window.svNotify=msg=>{if(!box){box=document.createElement('div');box.id='dlNote';box.setAttribute('role','status');box.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:200;padding:14px;border-radius:14px;background:#166534;color:#fff;font-weight:700;text-align:center;box-shadow:0 6px 20px #0006';document.body.append(box)}box.textContent=msg;box.style.display='block';clearTimeout(t);t=setTimeout(()=>box.style.display='none',3000)};
+const old=HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click=function(){old.call(this);const C=window.Capacitor;if(C&&C.isNativePlatform())return;if(/\.png$/i.test(this.download||''))svNotify('✅ इमेज डाउनलोड हो गई')};
 })();
 </script>
 </body>
