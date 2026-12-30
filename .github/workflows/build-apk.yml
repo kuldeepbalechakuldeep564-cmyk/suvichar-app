@@ -19,16 +19,26 @@ jobs:
           <script>
           (function(){
             var C=window.Capacitor; if(!C||!C.isNativePlatform())return;
-            var F=C.Plugins.Filesystem, S=C.Plugins.Share;
+            var F=C.Plugins.Filesystem, S=C.Plugins.Share, M=C.Plugins.Media;
             var old=HTMLAnchorElement.prototype.click;
             HTMLAnchorElement.prototype.click=function(){
               if(!this.download||this.href.indexOf('blob:')!==0)return old.call(this);
               var name=this.download;
               fetch(this.href).then(function(r){return r.blob()}).then(function(b){
                 var fr=new FileReader();
-                fr.onload=function(){
-                  F.writeFile({path:name,data:fr.result.split(',')[1],directory:'CACHE'})
-                   .then(function(x){return S.share({url:x.uri})}).catch(function(){});
+                fr.onload=async function(){
+                  try{
+                    if(/\.png$/i.test(name)){
+                      var find=async function(){return (await M.getAlbums()).albums.find(function(a){return a.name==='SuVichar'})};
+                      var al=await find();
+                      if(!al){await M.createAlbum({name:'SuVichar'});al=await find()}
+                      await M.savePhoto({path:fr.result,albumIdentifier:al.identifier,fileName:name.slice(0,-4)});
+                      if(window.svNotify)svNotify('✅ इमेज डाउनलोड हो गई (Gallery में)');
+                    }else{
+                      var x=await F.writeFile({path:name,data:fr.result.split(',')[1],directory:'CACHE'});
+                      await S.share({url:x.uri});
+                    }
+                  }catch(e){if(window.toast)setTimeout(function(){toast('सेव नहीं हुआ: '+e.message)},50)}
                 };
                 fr.readAsDataURL(b);
               });
@@ -39,7 +49,7 @@ jobs:
           JS
           python3 -c "p='www/index.html';h=open(p,encoding='utf-8').read();open(p,'w',encoding='utf-8').write(h.replace('<head>','<head>'+open('shim.js').read(),1))"
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor-community/media@7
           npx cap init SuVichar com.kuldeep.suvichar --web-dir www
           npx cap add android
           res=android/app/src/main/res
