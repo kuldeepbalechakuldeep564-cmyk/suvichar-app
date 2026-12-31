@@ -675,7 +675,7 @@ function svCard(d){const bg=d.imageData?`background-image:linear-gradient(#0004,
 function renderCollection(){const term=($('collectionSearch').value||'').toLowerCase(),sort=$('collectionSort')?.value||'newest';let arr=designs.filter(d=>(d.text||'').toLowerCase().includes(term));if(collectionFilter==='favorites')arr=arr.filter(d=>d.favorite);if(collectionFilter==='quotes')arr=[];arr.sort((a,b)=>sort==='oldest'?(a.createdAt||0)-(b.createdAt||0):(b.savedAt||0)-(a.savedAt||0));$('collectionGrid').innerHTML=arr.length?arr.map(svCard).join(''):'<div class="empty" style="grid-column:1/-1">अभी कोई डिजाइन सेव नहीं है।</div>';}
 async function svFavorite(id){const d=designs.find(x=>x.id===id);if(!d)return;d.favorite=!d.favorite;await svPut(d);persist();renderCollection();}
 async function svDelete(id){if(!confirm('क्या आप यह डिजाइन हटाना चाहते हैं?'))return;designs=designs.filter(x=>x.id!==id);await svDeleteDB(id);persist();renderCollection();toast('डिजाइन हटा दिया गया');}
-function svCanvas(d){return new Promise(async(resolve,reject)=>{try{const c=document.createElement('canvas');c.width=2160;c.height=3840;const x=c.getContext('2d');if(d.imageData){const im=new Image();im.src=d.imageData;await new Promise((a,b)=>{im.onload=a;im.onerror=b});const sc=Math.max(c.width/im.width,c.height/im.height)*(Number(d.zoom||100)/100);x.save();x.translate(c.width/2,c.height/2);x.rotate((Number(d.rotation)||0)*Math.PI/180);x.filter=`brightness(${d.brightness||100}%) contrast(${d.contrast||100}%) saturate(${d.saturation||100}%)`;x.drawImage(im,-im.width*sc/2,-im.height*sc/2,im.width*sc,im.height*sc);x.restore();}else{const g=x.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#18233f');g.addColorStop(1,'#b48a47');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);}if(!d.flat){x.fillStyle='#0004';x.fillRect(0,0,c.width,c.height)}x.font=`${d.italic?'italic ':''}${d.weight||800} ${(Number(d.size)||25)*4.5}px "${d.fontFamily||'Noto Sans Devanagari'}",sans-serif`;x.fillStyle=d.color||'#fff';x.globalAlpha=(Number(d.opacity)||100)/100;x.textAlign=d.align||'center';x.textBaseline='middle';x.shadowColor=d.flat?'transparent':'#0009';x.shadowBlur=24;let size=(Number(d.size)||25)*4.5,lines,lh;const sp=Number(d.lineSpacing)||1.5;for(;;){x.font=x.font.replace(/[\d.]+px/,size+'px');lines=[];for(const para of (d.text||'').split('\n')){let line='';for(const w of para.split(/\s+/)){const q=line?line+' '+w:w;if(x.measureText(q).width>1700&&line){lines.push(line);line=w}else line=q}lines.push(line)}lh=size*sp;if(lines.length*lh<=3200||size<=36)break;size*=.93}const half=lines.length*lh/2,cy=Math.max(half+100,Math.min(c.height-half-260,c.height*(Number(d.position)||50)/100)),xx=d.align==='left'?240:d.align==='right'?c.width-240:c.width/2;lines.forEach((v,i)=>x.fillText(v,xx,cy+(i-(lines.length-1)/2)*lh));c.toBlob(b=>b?resolve(b):reject(Error('PNG export failed')),'image/png');}catch(e){reject(e);}});}
+function svCanvas(d){return new Promise(async(resolve,reject)=>{try{const c=document.createElement('canvas');c.width=2160;c.height=3840;const x=c.getContext('2d');if(d.imageData){const im=new Image();im.src=d.imageData;await new Promise((a,b)=>{im.onload=a;im.onerror=b});const sc=Math.max(c.width/im.width,c.height/im.height)*(Number(d.zoom||100)/100);x.save();x.translate(c.width/2,c.height/2);x.rotate((Number(d.rotation)||0)*Math.PI/180);x.filter=`brightness(${d.brightness||100}%) contrast(${d.contrast||100}%) saturate(${d.saturation||100}%)`;x.drawImage(im,-im.width*sc/2,-im.height*sc/2,im.width*sc,im.height*sc);x.restore();}else{const g=x.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#18233f');g.addColorStop(1,'#b48a47');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);}if(!d.flat&&!window.svSolid){x.fillStyle='#0004';x.fillRect(0,0,c.width,c.height)}x.font=`${d.italic?'italic ':''}${d.weight||800} ${(Number(d.size)||25)*4.5}px "${d.fontFamily||'Noto Sans Devanagari'}",sans-serif`;x.fillStyle=d.color||'#fff';x.globalAlpha=(Number(d.opacity)||100)/100;x.textAlign=d.align||'center';x.textBaseline='middle';x.shadowColor=d.flat||window.svSolid?'transparent':'#0009';x.shadowBlur=24;let size=(Number(d.size)||25)*4.5,lines,lh;const sp=Number(d.lineSpacing)||1.5;for(;;){x.font=x.font.replace(/[\d.]+px/,size+'px');lines=[];for(const para of (d.text||'').split('\n')){let line='';for(const w of para.split(/\s+/)){const q=line?line+' '+w:w;if(x.measureText(q).width>1700&&line){lines.push(line);line=w}else line=q}lines.push(line)}lh=size*sp;if(lines.length*lh<=3200||size<=36)break;size*=.93}const half=lines.length*lh/2,cy=Math.max(half+100,Math.min(c.height-half-260,c.height*(Number(d.position)||50)/100)),xx=d.align==='left'?240:d.align==='right'?c.width-240:c.width/2;lines.forEach((v,i)=>x.fillText(v,xx,cy+(i-(lines.length-1)/2)*lh));c.toBlob(b=>b?resolve(b):reject(Error('PNG export failed')),'image/png');}catch(e){reject(e);}});}
 function svDownload(){const d=svRecord(svCurrentId);svCanvas(d).then(b=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='suvichar-design.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}).catch(e=>toast('Export error: '+e.message));}
 function svDownloadSaved(id){const d=designs.find(x=>x.id===id);if(d)svCanvas(d).then(b=>{const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='suvichar-design.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);});}
 function svInit(){if($('aiPhotoUpload'))$('aiPhotoUpload').addEventListener('change',async e=>{if(e.target.files[0]){svImageData=await svFileData(e.target.files[0]);$('aiPhotoPreview').style.backgroundImage=`url("${svImageData}")`;}});$('aiPhotoText').addEventListener('input',()=>{$('aiPhotoPreview').textContent=$('aiPhotoText').value;});svApplyEditor();svHydrate();}
@@ -1063,14 +1063,14 @@ const def={name:'',size:18,color:'#ffffff',align:'center',bg:'#111827',op:70,h:4
 let c={...def};try{Object.assign(c,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
 let img=null;
 const load=()=>new Promise(r=>{if(!c.photo){img=null;return r()}const i=new Image();i.onload=()=>{img=i;r()};i.onerror=()=>{img=null;r()};i.src=c.photo});
-const draw=(x,W,H)=>{if(window.svFromHome)return;const u=W/360,sh=c.name?c.h*u:0;
- if(c.name){x.save();x.globalAlpha=c.op/100;x.fillStyle=c.bg;x.fillRect(0,H-sh,W,sh);x.globalAlpha=1;x.fillStyle=c.color;x.font=`700 ${c.size*u}px "Noto Sans Devanagari",sans-serif`;x.textBaseline='middle';x.textAlign=c.align;x.fillText(c.name,c.align==='left'?14*u:c.align==='right'?W-14*u:W/2,H-sh/2+c.dy*u,W-24*u);x.restore()}
- if(img){const d=c.ps*u,pad=8*u,left=pad+(W-d-2*pad)*c.px/100,top=Math.max(0,H-sh-d-pad-c.py*u),s=Math.min(img.width,img.height)*100/c.zoom,sx=(img.width-s)*c.cx/100,sy=(img.height-s)*c.cy/100;
-  x.save();x.beginPath();x.arc(left+d/2,top+d/2,d/2,0,7);x.clip();x.drawImage(img,sx,sy,s,s,left,top,d,d);x.restore();
+const draw=(x,W,H)=>{const home=window.svFromHome,prof=(localStorage.getItem('sv_name')||'').trim(),nm=c.name||(home&&prof!=='आपका नाम'?prof:''),pic=img||(home&&!c.hidePhoto?window.svProfImg:null),sbg=home&&c.bg===def.bg?stripColor(window.svHomeId):c.bg,ps=home&&c.ps===def.ps?60:c.ps,u=W/360,sh=nm?c.h*u:0;
+ if(nm){x.save();x.globalAlpha=c.op/100;x.fillStyle=sbg;x.fillRect(0,H-sh,W,sh);x.globalAlpha=1;x.fillStyle=c.color;x.font=`700 ${c.size*u}px "Noto Sans Devanagari",sans-serif`;x.textBaseline='middle';x.textAlign=c.align;x.fillText(nm,c.align==='left'?14*u:c.align==='right'?W-14*u:W/2,H-sh/2+c.dy*u,W-24*u);x.restore()}
+ if(pic){const d=ps*u,pad=8*u,left=pad+(W-d-2*pad)*c.px/100,top=Math.max(0,H-sh-d-pad-c.py*u),s=Math.min(pic.width,pic.height)*100/c.zoom,sx=(pic.width-s)*c.cx/100,sy=(pic.height-s)*c.cy/100;
+  x.save();x.beginPath();x.arc(left+d/2,top+d/2,d/2,0,7);x.clip();x.drawImage(pic,sx,sy,s,s,left,top,d,d);x.restore();
   if(c.bw>0){x.save();x.lineWidth=c.bw*u;x.strokeStyle=c.bc;x.beginPath();x.arc(left+d/2,top+d/2,d/2-c.bw*u/2,0,7);x.stroke();x.restore()}}};
 const p=$('livePreview'),ov=document.createElement('canvas');ov.id='brandLayer';ov.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6';p.append(ov);p.style.overflow='hidden';
 const paint=()=>{const w=p.clientWidth,h=p.clientHeight;if(!w)return;const r=2;ov.width=w*r;ov.height=h*r;draw(ov.getContext('2d'),w*r,h*r)};
-new ResizeObserver(paint).observe(p);
+new ResizeObserver(paint).observe(p);window.svPaintBrand=paint;
 const store=()=>{try{localStorage.setItem(K,JSON.stringify(c))}catch(e){toast('नाम/फोटो सेव नहीं हो पाया')}};
 const range=(k,t,a,b)=>`<label>${t}<input type="range" data-k="${k}" min="${a}" max="${b}" value="${c[k]}"></label>`;
 const col=(k,t)=>`<label>${t}<input type="color" data-k="${k}" value="${c[k]}"></label>`;
@@ -1084,10 +1084,10 @@ const head=d.querySelector('.fnhead'),scroll=root.querySelector('.create-edit-sc
 head.firstChild.onclick=e=>{e.stopPropagation();d.open=false};
 d.addEventListener('toggle',()=>{d.classList.toggle('fn',d.open);head.style.display=d.open?'flex':'none';d.style.background=d.open?'#fff8ee':'';scroll.scrollTop=0;scroll.classList.toggle('fnopen',d.open)});
 d.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;c[k]=e.target.type==='range'?+e.target.value:e.target.value;store();paint()});
-$('brandFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image(),url=URL.createObjectURL(f);i.onload=async()=>{const s=Math.min(1,600/Math.max(i.width,i.height)),t=document.createElement('canvas');t.width=i.width*s;t.height=i.height*s;t.getContext('2d').drawImage(i,0,0,t.width,t.height);URL.revokeObjectURL(url);c.photo=t.toDataURL('image/jpeg',.88);store();await load();paint()};i.onerror=()=>toast('यह फोटो नहीं खुली');i.src=url;e.target.value=''};
-$('brandRemove').onclick=async()=>{c.photo='';store();await load();paint()};
+$('brandFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image(),url=URL.createObjectURL(f);i.onload=async()=>{const s=Math.min(1,600/Math.max(i.width,i.height)),t=document.createElement('canvas');t.width=i.width*s;t.height=i.height*s;t.getContext('2d').drawImage(i,0,0,t.width,t.height);URL.revokeObjectURL(url);c.photo=t.toDataURL('image/jpeg',.88);c.hidePhoto=false;store();await load();paint()};i.onerror=()=>toast('यह फोटो नहीं खुली');i.src=url;e.target.value=''};
+$('brandRemove').onclick=async()=>{c.photo='';c.hidePhoto=true;store();await load();paint()};
 const orig=window.svCanvas;
-window.svCanvas=async(...a)=>{const blob=await orig(...a);await load();if(!c.name&&!img)return blob;const bm=await createImageBitmap(blob),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;const x=t.getContext('2d');x.drawImage(bm,0,0);await document.fonts.ready;draw(x,t.width,t.height);return new Promise(r=>t.toBlob(r,'image/png'))};
+window.svCanvas=async(...a)=>{const blob=await orig(...a);await load();if(!c.name&&!img&&!window.svFromHome)return blob;const bm=await createImageBitmap(blob),t=document.createElement('canvas');t.width=bm.width;t.height=bm.height;const x=t.getContext('2d');x.drawImage(bm,0,0);await document.fonts.ready;draw(x,t.width,t.height);return new Promise(r=>t.toBlob(r,'image/png'))};
 $('dsRow').insertAdjacentHTML('beforeend','<button type="button" id="brandShare" class="secondary-btn" style="flex:1;margin:0">↗ Share</button>');
 $('brandShare').onclick=()=>shareDesign();
 document.head.insertAdjacentHTML('beforeend','<style>#brandBox label{font-size:12px;display:flex;flex-direction:column;gap:4px;min-width:0}#brandBox input{width:100%}#create [id=brandShare]{display:block!important}</style>');
@@ -1319,17 +1319,15 @@ window.svStamp=async(x,id)=>{const n=name(),im=new Image();im.src=pic();try{awai
 stamp();
 })();
 </script>
-<style>#qv>button+.template .template-art,#livePreview.stFull{aspect-ratio:9/16!important;container-type:inline-size;min-height:0!important}#qv>button+.template .template-art{height:auto!important;width:100%;padding:8% 6% 14%!important}#qv>button+.template .art-text{font-size:6.1cqw!important;line-height:1.6;width:100%}#qv>button+.template .vlong .art-text,#qv>button+.template .template-art.vlong .art-text{font-size:4.4cqw!important}#create #livePreview.stFull{height:56dvh!important;min-height:0!important;max-height:none!important;width:calc(56dvh * 9 / 16)!important;margin-left:auto!important;margin-right:auto!important;flex:none!important}#livePreview.stFull #brandLayer{display:none}#livePreview:not(.stFull)>.stName,#livePreview:not(.stFull)>.stPic{display:none}.template-art .stName,.stFull>.stName{box-sizing:border-box}#qv>button+.template .stName,.stFull>.stName{position:absolute;left:0;right:0;bottom:0;height:6.8%;display:flex;align-items:center;justify-content:center;padding:0 3%;font-size:5cqw!important;z-index:7}#qv>button+.template .stPic,.stFull>.stPic{position:absolute;width:16.7cqw;height:16.7cqw;right:2.8%;bottom:7.8%;z-index:7}</style>
+<style>#qv>button+.template .template-art,#livePreview.stFull{aspect-ratio:9/16!important;container-type:inline-size;min-height:0!important}#qv>button+.template .template-art{height:auto!important;width:100%;padding:8% 6% 14%!important}#qv>button+.template .art-text{font-size:6.1cqw!important;line-height:1.6;width:100%}#qv>button+.template .vlong .art-text,#qv>button+.template .template-art.vlong .art-text{font-size:4.4cqw!important}#create #livePreview.stFull{height:56dvh!important;min-height:0!important;max-height:none!important;width:calc(56dvh * 9 / 16)!important;margin-left:auto!important;margin-right:auto!important;flex:none!important}#livePreview:not(.stFull)>.stName,#livePreview:not(.stFull)>.stPic{display:none}.template-art .stName,.stFull>.stName{box-sizing:border-box}#qv>button+.template .stName,.stFull>.stName{position:absolute;left:0;right:0;bottom:0;height:6.8%;display:flex;align-items:center;justify-content:center;padding:0 3%;font-size:5cqw!important;z-index:7}#qv>button+.template .stPic,.stFull>.stPic{position:absolute;width:16.7cqw;height:16.7cqw;right:2.8%;bottom:7.8%;z-index:7}</style>
 <script>
 (()=>{const p=$('livePreview');let cur=0;
-const off=()=>{window.svFromHome=false;p.classList.remove('stFull')};
+const off=()=>{window.svFromHome=false;p.classList.remove('stFull');window.svPaintBrand&&svPaintBrand()};
 const eq=window.editQuote;window.editQuote=async id=>{off();await eq(id);cur=id;window.svFromHome=true;p.classList.add('stFull');
  const q=quotes.find(x=>x.id===id),long=((q&&q.hi)||'').split('\n').length>1&&(q.hi.split('\n').length>7);$('fontSize').value=long?21:29;
- let i=p.querySelector(':scope>.stPic'),t=p.querySelector(':scope>.stName');if(!i){i=new Image();i.className='stPic';i.alt='';t=document.createElement('div');t.className='stName';p.append(i,t)}i.src=svGetProfilePhoto();
- let b={};try{b=JSON.parse(localStorage.getItem('svBrand')||'{}')}catch(e){}const n=(b.name||localStorage.getItem('sv_name')||'').trim();t.textContent=n;t.hidden=!n;t.style.color=b.color||'#fff';t.style.background=stripColor(id)+'b3';
- setTextColor('#ffffff');svApplyEditor();$('fontSize').dispatchEvent(new Event('input',{bubbles:true}))};
+ window.svHomeId=id;const im=new Image();im.src=svGetProfilePhoto();try{await im.decode();window.svProfImg=im}catch(e){window.svProfImg=null}
+ setTextColor('#ffffff');svApplyEditor();$('fontSize').dispatchEvent(new Event('input',{bubbles:true}));svPaintBrand()};
 const re=window.resetEditor;window.resetEditor=(...a)=>{off();re(...a)};
-const sc=window.svCanvas;window.svCanvas=async(...a)=>{const blob=await sc(...a);if(!window.svFromHome)return blob;const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);x.scale(c.width/1080,c.height/1920);await svStamp(x,cur);return new Promise(r=>c.toBlob(r,'image/png'))};
 })();
 </script>
 <script>
@@ -1337,6 +1335,63 @@ const sc=window.svCanvas;window.svCanvas=async(...a)=>{const blob=await sc(...a)
 window.svNotify=msg=>{if(!box){box=document.createElement('div');box.id='dlNote';box.setAttribute('role','status');box.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:200;padding:14px;border-radius:14px;background:#166534;color:#fff;font-weight:700;text-align:center;box-shadow:0 6px 20px #0006';document.body.append(box)}box.textContent=msg;box.style.display='block';clearTimeout(t);t=setTimeout(()=>box.style.display='none',3000)};
 const old=HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click=function(){old.call(this);const C=window.Capacitor;if(C&&C.isNativePlatform())return;if(/\.png$/i.test(this.download||''))svNotify('✅ इमेज डाउनलोड हो गई')};
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=Noto+Sans+Oriya&display=swap">
+<script>
+(()=>{const S={bn:[0x980,'Bengali'],as:[0x980,'Bengali'],gu:[0xA80,'Gujarati'],pa:[0xA00,'Gurmukhi'],ta:[0xB80,'Tamil'],te:[0xC00,'Telugu'],kn:[0xC80,'Kannada'],ml:[0xD00,'Malayalam'],or:[0xB00,'Oriya']};
+const conv=(text,l)=>{let s=String(text).normalize('NFD').replace(/\u093C/g,'');
+ if(l==='ta')s=s.replace(/[खगघ]/g,'क').replace(/छ/g,'च').replace(/झ/g,'ज').replace(/[ठडढ]/g,'ट').replace(/[थदध]/g,'त').replace(/[फबभ]/g,'प').replace(/ृ/g,'\u094dर\u0941').replace(/ऋ/g,'रि').replace(/\u0902/g,'म\u094d').replace(/\u0901/g,'न\u094d').replace(/ॅ|ॉ/g,'ो').replace(/ऑ/g,'ओ');
+ if(l==='pa')s=s.replace(/ष/g,'श').replace(/ृ/g,'\u094dरि').replace(/ऋ/g,'रि').replace(/ॅ|ॉ/g,'ो').replace(/ऑ/g,'ओ').replace(/\u0901/g,'\u0902');
+ if(l==='bn'||l==='as')s=s.replace(/व/g,'ब').replace(/ॅ|ॉ/g,'ो').replace(/ऑ/g,'ओ');
+ if(['te','kn','ml','or'].includes(l))s=s.replace(/ॅ|ॉ/g,'ो').replace(/ऑ/g,'ओ');
+ if(['kn','ml'].includes(l))s=s.replace(/\u0901/g,'\u0902');
+ let out=s.replace(/[\u0901-\u0963\u0966-\u096F]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x900+S[l][0]));
+ if(l==='as')out=out.replace(/\u09B0/g,'\u09F0');
+ return out.normalize('NFC')};
+window.svConvert=conv;
+const gt=window.getQuoteText;window.getQuoteText=q=>S[quoteLocale]?conv(q.hi,quoteLocale):['mr','ne','sa'].includes(quoteLocale)?q.hi:gt(q);
+const qf=window.qFont;window.qFont=id=>S[quoteLocale]?'Noto Sans '+S[quoteLocale][1]:qf(id);
+const d=$('dailyHindi'),daily=()=>{if(S[quoteLocale]&&/[\u0905-\u0939]/.test(d.textContent)){d.textContent=conv(d.textContent,quoteLocale);d.style.fontFamily=`"Noto Sans ${S[quoteLocale][1]}",sans-serif`}};
+new MutationObserver(daily).observe(d,{childList:true,characterData:true,subtree:true});
+const sq=window.setQuoteLanguage;window.setQuoteLanguage=(...a)=>{d.style.fontFamily='';sq(...a);renderHome();daily()};
+const al=window.applyLocale;window.applyLocale=(...a)=>{al(...a);if(quoteLocale!==appLocale)window.setQuoteLanguage(appLocale)};
+daily();renderHome();
+})();
+</script>
+<style>#create .ccRow{display:flex;flex-wrap:wrap;gap:10px;padding:8px}#create .ccRow button[data-c]{width:42px;height:42px;border-radius:50%;border:2px solid #0003}#create .ccRow label{display:flex;align-items:center;gap:8px;width:100%}#create .ccRow .back{width:100%}</style>
+<script>
+(()=>{const root=$('create'),scroll=root.querySelector('.create-edit-scroll'),p=$('livePreview');
+root.querySelectorAll('details').forEach(d=>{const s=d.querySelector(':scope>summary');if(s&&s.textContent.includes('Color Studio'))d.style.display='none'});
+const sun=[...root.querySelectorAll('button')].find(b=>b.textContent.includes('Sunrise'));if(sun)sun.parentElement.style.display='none';
+const tc=$('textColor');(tc.closest('label')||tc.parentElement.querySelector('label')||tc).style.display='none';tc.style.display='none';
+const COL=['#ffffff','#111827','#ffd166','#f28c28','#d62828','#c2185b','#6a1b9a','#1d4e89','#2a9d8f','#2d6a4f','#5c3a21','#fff1d0'],G=[['#f28c28','#d62828'],['#1d4e89','#118ab2'],['#6a1b9a','#c2185b'],['#111827','#2b3a6b']];
+let orig='',homeId=null;
+const show=url=>{svImageData=url;p.style.background=`url("${url}") center/cover`;$('quoteInput').dispatchEvent(new Event('change',{bubbles:true}))};
+const setBg=a=>{if(window.svFromHome){const c=document.createElement('canvas');c.width=540;c.height=960;const x=c.getContext('2d');let f=a[0];if(a[1]){f=x.createLinearGradient(0,0,540,960);f.addColorStop(0,a[0]);f.addColorStop(1,a[1])}x.fillStyle=f;x.fillRect(0,0,540,960);window.svSolid=true;show(c.toDataURL('image/png'))}else{svImageData='';if(a[1])customBg(`linear-gradient(135deg,${a[0]},${a[1]})`);else setBgColor(a[0])}};
+const sw=(c,bg)=>`<button type="button" data-c="${c}" aria-label="${c}" style="background:${bg||c}"></button>`;
+const make=(id,title,body)=>{const d=document.createElement('details');d.className='create-section';d.id=id;d.innerHTML=`<summary>${title}</summary><div class="fnhead" style="display:none"><button type="button" aria-label="Back">←</button><span>${title}</span></div><div class="ccRow">${body}</div>`;($('brandBox')||$('dsRow')).before(d);const h=d.querySelector('.fnhead');h.firstChild.onclick=e=>{e.stopPropagation();d.open=false};d.addEventListener('toggle',()=>{d.classList.toggle('fn',d.open);h.style.display=d.open?'flex':'none';d.style.background=d.open?'#fff8ee':'';scroll.scrollTop=0;scroll.classList.toggle('fnopen',d.open)});return d};
+const t=make('tcBox','🖍️ Text रंग',COL.map(c=>sw(c)).join('')+'<label>अपना रंग <input type="color"></label>');
+const b=make('bgBox','🖼️ Background',COL.map(c=>sw(c)).join('')+G.map(g=>sw(g.join(','),`linear-gradient(135deg,${g[0]},${g[1]})`)).join('')+'<label>अपना रंग <input type="color"></label><button type="button" class="back primary-btn">↺ Home वाला Background वापस लाएँ</button>');
+const back=b.querySelector('.back');back.hidden=true;
+const text=c=>{setTextColor(c);tc.value=c;$('previewText').style.color=c};
+t.onclick=e=>{const c=e.target.dataset.c;if(c)text(c)};t.querySelector('input').oninput=e=>text(e.target.value);
+b.onclick=e=>{const c=e.target.dataset.c;if(c)setBg(c.split(','))};b.querySelector('input').oninput=e=>setBg([e.target.value]);
+back.onclick=()=>{if(!orig)return;window.svSolid=false;window.svFromHome=true;window.svHomeId=homeId;p.classList.add('stFull');show(orig);text('#ffffff');svPaintBrand()};
+const eq=window.editQuote;window.editQuote=async id=>{window.svSolid=false;await eq(id);orig=svImageData;homeId=id;back.hidden=false};
+const re=window.resetEditor;window.resetEditor=(...a)=>{window.svSolid=false;orig='';back.hidden=true;re(...a)};
+})();
+</script>
+<style>#collectionGrid .design-thumb,#collectionGrid .design-meta{cursor:pointer}#dv{display:none;position:fixed;inset:0;z-index:70;overflow:auto;background:#0d1020;padding:12px;box-sizing:border-box;text-align:center}#dv img{display:block;margin:10px auto;max-width:100%;max-height:72dvh;border-radius:14px}#dv button{margin:4px;width:auto}</style>
+<script>
+(()=>{const v=document.createElement('div');v.id='dv';v.innerHTML='<div style="text-align:left"><button type="button" class="secondary-btn" data-a="back">← वापस</button></div><img alt="सेव किया हुआ सुविचार"><button type="button" class="primary-btn" data-a="down">⬇ Download</button><button type="button" class="secondary-btn" data-a="adj">🎨 Adjust</button>';document.body.append(v);
+const img=v.querySelector('img');let cur=null,url='',run=0;
+const close=()=>{v.style.display='none';run++;if(url)URL.revokeObjectURL(url);url='';img.removeAttribute('src')};
+const open=async d=>{close();const my=run;cur=d;v.style.display='block';history.pushState({dv:1},'');const home=window.svFromHome,solid=window.svSolid;window.svFromHome=false;window.svSolid=false;try{const b=await svCanvas({...d});if(my!==run)return;url=URL.createObjectURL(b);img.src=url}catch(e){toast('यह डिज़ाइन नहीं खुला: '+e.message);close()}finally{window.svFromHome=home;window.svSolid=solid}};
+$('collectionGrid').addEventListener('click',e=>{if(e.target.closest('button'))return;const card=e.target.closest('.design-card-v2');if(!card)return;const id=card.querySelector('[onclick^="svAdjust"]')?.getAttribute('onclick').split("'")[1],d=designs.find(x=>String(x.id)===id);if(d)open(d)});
+const leave=()=>{close();if(history.state&&history.state.dv)history.back()};
+v.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='down')svDownloadSaved(cur.id);else{const id=cur.id;leave();if(a==='adj')svAdjust(id)}};
+addEventListener('popstate',close);
 })();
 </script>
 </body>
